@@ -1,0 +1,36 @@
+﻿/* Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
+for details on configuring this project to bundle and minify static web assets. */
+
+/* Стилізація бренду */
+a.navbar-brand {
+    white-space: normal;
+    word-break: break-all;
+    transition: transform 0.2s ease;
+}
+
+    a.navbar-brand:hover {
+        transform: scale(1.03);
+    }
+
+/* Ефекти для посилань у меню */
+.hover-link {
+    transition: all 0.2s ease-in-out;
+}
+
+.hover-link:hover {
+    background-color: #f8f9fa;
+    color: #198754 !important;
+}
+
+.hover-green:hover {
+    color: #198754 !important;
+}
+
+.decoration-none {
+    text-decoration: none;
+}
+
+.footer {
+    width: 100%;
+    border-top: 1px solid #e5e5e5;
+}

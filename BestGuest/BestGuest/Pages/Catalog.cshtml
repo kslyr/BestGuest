@@ -1,0 +1,106 @@
+﻿@page
+@{
+    ViewData["Title"] = "Каталог продуктів";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>🚜 Свіжі продукти від фермерів</h2>
+        <span class="badge bg-success">Оновлено щойно</span>
+    </div>
+
+    <div id="products-container" class="row">
+        <div class="text-center mt-5">
+            <div class="spinner-border text-success" role="status">
+                <span class="visually-hidden">Завантаження...</span>
+            </div>
+            <p>Шукаємо найкращі товари для вас...</p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // 1. Створюємо або дістаємо кошик з пам'яті браузера
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+        document.addEventListener('DOMContentLoaded', function () {
+            updateCartBadge(); // Оновлюємо цифру в меню при завантаженні
+
+            // Наш "офіціант" (API)
+            fetch('/api/productsapi')
+                .then(response => response.json())
+                .then(products => {
+                    const container = document.getElementById('products-container');
+                    container.innerHTML = ''; // Очищуємо завантажувач
+
+                    if (products.length === 0) {
+                        container.innerHTML = `
+                            <div class="alert alert-info text-center">
+                                Наразі фермери ще не виставили товари. Зайдіть пізніше!
+                            </div>`;
+                        return;
+                    }
+
+                    products.forEach(product => {
+                        const unit = product.unit || 'кг';
+                        const safeName = (product.name || '').replace(/'/g, "\\'");
+                        const cardHtml = `
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100 shadow-sm border-0" style="transition: 0.3s; cursor: pointer;">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between">
+                                            <h5 class="card-title fw-bold">${product.name}</h5>
+                                            <span class="text-success fw-bold">${product.price} грн/${unit}</span>
+                                        </div>
+                                        <p class="card-text text-muted small">${product.description}</p>
+                                        <hr>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <small class="text-secondary">👩‍🌾 ${product.farmerName}</small>
+                                            <span class="badge rounded-pill bg-light text-dark">Залишок: ${product.quantity} ${unit}</span>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-0 pb-3">
+                                        <button class="btn btn-success w-100" onclick="addToCart(${product.id}, '${safeName}', ${product.price}, '${unit}')">
+                                            Купити
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        container.innerHTML += cardHtml;
+                    });
+                })
+                .catch(error => {
+                    console.error('Помилка:', error);
+                    document.getElementById('products-container').innerHTML = '<p class="text-danger">Не вдалося завантажити товари.</p>';
+                });
+        });
+
+        // 2. Функція, яка додає товар у кошик
+        function addToCart(id, name, price, unit) {
+            const existingItem = cart.find(item => item.id === id);
+
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({ id, name, price, unit: unit || 'кг', quantity: 1 });
+            }
+
+            // Зберігаємо оновлений кошик у пам'ять браузера
+            localStorage.setItem('cart', JSON.stringify(cart));
+
+            updateCartBadge();
+            alert(`Товар "${name}" додано до кошика!`);
+        }
+
+        // 3. Функція для оновлення цифри на іконці кошика в меню
+        function updateCartBadge() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            const badge = document.getElementById('cart-badge');
+            if (badge) {
+                badge.innerText = totalItems;
+            }
+        }
+    </script>
+}

@@ -1,0 +1,31 @@
+﻿@page
+@model BestGuest.Pages.LoginModel
+@{
+    ViewData["Title"] = "Вхід для фермера";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-4">
+            <div class="card shadow">
+                <div class="card-body">
+                    <h3 class="card-title text-center mb-4">Вхід в систему</h3>
+
+                    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                    {
+                        <div class="alert alert-danger">@Model.ErrorMessage</div>
+                    }
+
+                    <form method="post">
+                        <div class="mb-3">
+                            <label class="form-label">Пароль фермера</label>
+                            <input type="password" name="Password" class="form-control" placeholder="Введіть пароль" required />
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Увійти</button>
+                    </form>
+                    <p class="text-muted mt-3 small text-center">Тільки для зареєстрованих фермерів</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

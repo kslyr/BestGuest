@@ -1,0 +1,172 @@
+﻿@page
+@using BestGuest.Services
+@inject Microsoft.Extensions.Options.IOptions<TelegramOptions> TelegramSettings
+@{
+    ViewData["Title"] = "Ваш кошик";
+    var clientBotLink = TelegramSettings.Value.Client.BotLink;
+}
+
+<div class="container mt-4">
+    <h2>🛍 Ваш кошик</h2>
+    <div class="row mt-4">
+        <div class="col-md-7">
+            <div id="cart-items" class="list-group mb-3 shadow-sm">
+            </div>
+            <div class="text-end mb-4">
+                <h4 class="mb-3">Разом до сплати: <span id="cart-total" class="text-success fw-bold">0</span> грн</h4>
+                <button class="btn btn-outline-danger btn-sm" onclick="clearCart()">🗑 Очистити кошик</button>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="card shadow border-0">
+                <div class="card-body bg-light rounded">
+                    <h4 class="card-title mb-4">Оформлення замовлення</h4>
+                    <form id="checkout-form" onsubmit="submitOrder(event)">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Ваше ім'я</label>
+                            <input type="text" id="customer-name" class="form-control" placeholder="Напр: Іван" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Номер телефону</label>
+                            <input type="tel" id="customer-phone" class="form-control" placeholder="+380..." required />
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold" for="customer-telegram">Ім'я користувача в Telegram</label>
+                            <div class="input-group">
+                                <span class="input-group-text">@@</span>
+                                <input type="text" id="customer-telegram" class="form-control" placeholder="ivan_farm" autocomplete="username" />
+                            </div>
+                            <small class="text-muted d-block mt-2">
+                                Вкажіть <strong>ім'я користувача</strong> з Telegram (без @@) — як у профілі.<br />
+                                Спочатку напишіть <code>/start</code> нашому клієнтському боту, щоб отримувати статуси замовлення.
+                                @if (!string.IsNullOrWhiteSpace(clientBotLink))
+                                {
+                                    <br />
+                                    <a href="@clientBotLink" target="_blank" rel="noopener noreferrer">Перейти в Telegram-бота для сповіщень</a>
+                                }
+                            </small>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-bold fs-5 shadow-sm">Замовити</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Дістаємо кошик з пам'яті
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+        document.addEventListener('DOMContentLoaded', function () {
+            renderCart();
+        });
+
+        // Малюємо товари в кошику
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const totalElement = document.getElementById('cart-total');
+            const form = document.getElementById('checkout-form');
+            container.innerHTML = '';
+            let total = 0;
+
+            if (cart.length === 0) {
+                container.innerHTML = '<div class="alert alert-info border-0">Ваш кошик порожній. Перейдіть до каталогу, щоб додати товари!</div>';
+                form.style.display = 'none'; // Ховаємо форму, якщо кошик пустий
+                totalElement.innerText = '0';
+                return;
+            }
+
+            form.style.display = 'block';
+
+            cart.forEach((item, index) => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+
+                container.innerHTML += `
+                    <div class="list-group-item d-flex justify-content-between align-items-center border-0 border-bottom">
+                        <div>
+                            <h6 class="my-0 fw-bold">${item.name}</h6>
+                            <small class="text-muted">${item.price} грн/${item.unit || 'кг'} × ${item.quantity}</small>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <span class="fw-bold text-success me-3 fs-5">${itemTotal} грн</span>
+                            <button class="btn btn-sm btn-outline-danger" onclick="removeItem(${index})">❌</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            totalElement.innerText = total;
+        }
+
+        // Видалення одного товару
+        function removeItem(index) {
+            cart.splice(index, 1);
+            localStorage.setItem('cart', JSON.stringify(cart));
+            renderCart();
+            updateCartBadge(); // Оновлюємо іконку в меню
+        }
+
+        // Очищення всього кошика
+        function clearCart() {
+            cart = [];
+            localStorage.removeItem('cart');
+            renderCart();
+            updateCartBadge();
+        }
+
+        // Оновлення бейджа (функція дублюється тут для надійності)
+        function updateCartBadge() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            const badge = document.getElementById('cart-badge');
+            if (badge) badge.innerText = totalItems;
+        }
+
+        async function submitOrder(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('customer-name').value.trim();
+            const phone = document.getElementById('customer-phone').value.trim();
+            const telegramUsername = document.getElementById('customer-telegram').value.trim().replace(/^@@?/, '');
+            const total = parseFloat(document.getElementById('cart-total').innerText) || 0;
+
+            let itemsText = `🛒 СПИСОК ТОВАРІВ:\n`;
+            cart.forEach(item => {
+                itemsText += `• ${item.name} — ${item.quantity} ${item.unit || 'кг'} (${item.price * item.quantity} грн)\n`;
+            });
+            itemsText += `\n💰 РАЗОМ: ${total} грн`;
+
+            const payload = {
+                customerName: name,
+                customerPhone: phone,
+                customerTelegramUsername: telegramUsername || null,
+                itemsText: itemsText,
+                totalPrice: total,
+                items: cart.map(item => ({ id: item.id, quantity: item.quantity }))
+            };
+
+            const response = await fetch('/api/send-order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                let msg = `Дякуємо, ${name}! Замовлення №${data.orderId} оформлено. Очікуйте дзвінка від фермера. 🚜`;
+                if (data.clientNotified) {
+                    msg += '\n\nУ Telegram надіслано підтвердження та статуси замовлення.';
+                } else if (telegramUsername) {
+                    msg += '\n\nПеревірте ім\'я користувача в Telegram і спочатку напишіть /start клієнтському боту.';
+                }
+                alert(msg);
+                clearCart();
+            } else {
+                alert("Сталася технічна помилка. Будь ласка, зателефонуйте нам напряму.");
+            }
+        }
+    </script>
+}

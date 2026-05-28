@@ -1,0 +1,78 @@
+﻿@page
+@model BestGuest.Pages.OrdersAdminModel
+@{
+    ViewData["Title"] = "Панель керування замовленнями";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h2 class="m-0">📦 Керування замовленнями</h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-sm" asp-page="/Products">← Товари</a>
+            <button class="btn btn-outline-secondary btn-sm" onclick="location.reload()">🔄 Оновити</button>
+        </div>
+    </div>
+    <p class="text-muted small mb-3">Змінюйте статус тут або кнопками в Telegram-боті фермера. Клієнт отримає сповіщення в своєму боті.</p>
+
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-hover align-middle bg-white">
+            <thead class="table-dark">
+                <tr>
+                    <th>№</th>
+                    <th>Дата</th>
+                    <th>Деталі замовлення</th>
+                    <th>Статус</th>
+                    <th>Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in Model.Orders)
+                {
+                    <tr>
+                        <td><strong>@order.Id</strong></td>
+                        <td style="font-size: 0.85rem;">@order.CreatedAt.ToString("dd.MM HH:mm")</td>
+                        <td><pre class="m-0" style="font-family: inherit; font-size: 0.9rem;">@order.Items</pre></td>
+                        <td>
+                            <span class="badge @(order.Status == "Нове" || order.Status == "В обробці" ? "bg-danger" : order.Status == "Готується" ? "bg-warning text-dark" : order.Status == "Відправлено" ? "bg-info text-dark" : "bg-success")">
+                                @order.Status
+                            </span>
+                            @if (!string.IsNullOrEmpty(order.CustomerTelegramUsername))
+                            {
+                                <small class="d-block text-muted mt-1">📱 @TelegramUsernameHelper.Display(order.CustomerTelegramUsername)</small>
+                            }
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm flex-wrap">
+                                <button onclick="updateStatus(@order.Id, 'В обробці')" class="btn btn-outline-secondary" title="В обробці">📋</button>
+                                <button onclick="updateStatus(@order.Id, 'Готується')" class="btn btn-outline-warning" title="Готується">⏳</button>
+                                <button onclick="updateStatus(@order.Id, 'Відправлено')" class="btn btn-outline-info" title="Відправлено">🚚</button>
+                                <button onclick="updateStatus(@order.Id, 'Виконано')" class="btn btn-outline-success" title="Виконано">✅</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function updateStatus(orderId, status) {
+        // Викликаємо API, яке ми додали в Program.cs
+        const response = await fetch(`/api/update-status?id=${orderId}&newStatus=${encodeURIComponent(status)}`, {
+            method: 'POST',
+            credentials: 'same-origin'
+        });
+
+        if (response.ok) {
+            location.reload(); // Перезавантажуємо сторінку, щоб побачити зміни
+        } else {
+            alert('Помилка при оновленні статусу');
+        }
+    }
+</script>
+
+<style>
+    pre { white-space: pre-wrap; word-wrap: break-word; }
+    .table { border: 1px solid #dee2e6; }
+</style>

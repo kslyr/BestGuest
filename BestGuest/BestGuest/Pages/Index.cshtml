@@ -1,0 +1,154 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Головна сторінка";
+}
+
+<div class="p-5 mb-5 rounded-4 text-white position-relative overflow-hidden shadow" style="background-image: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), url('https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=1200&auto=format&fit=crop'); background-position: center; background-size: cover;">
+    <div class="container-fluid py-4 text-center">
+        <span class="badge bg-success px-3 py-2 rounded-pill text-uppercase mb-3 tracking-wide fw-bold">100% Натурально</span>
+        <h1 class="display-4 fw-black text-uppercase mb-3">Свіжі фермерські продукти</h1>
+        <p class="fs-5 col-md-8 mx-auto mb-4 text-light text-opacity-90">Прямо з нашої грядки та локальних ферм до вашого столу. Без хімії, з любов'ю та турботою про ваше здоров'я.</p>
+        <a href="#catalog" class="btn btn-success btn-lg px-5 rounded-pill fw-bold shadow-sm transition-all">Перейти до каталогу</a>
+    </div>
+</div>
+
+<div class="row g-4" id="catalog">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm sticky-top rounded-3" style="top: 25px;">
+            <div class="card-body p-4">
+                <h5 class="card-title fw-bold text-success mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-filter-square-fill"></i> Фільтр товарів
+                </h5>
+                <hr class="text-muted opacity-25">
+                <div class="list-group list-group-flush class-categories">
+                    <a asp-page="./Index" asp-route-CurrentCategory="@IndexModel.AllCategories"
+                       class="list-group-item list-group-item-action @(string.IsNullOrEmpty(Model.CurrentCategory) || Model.CurrentCategory == IndexModel.AllCategories ? "active" : "") rounded-3 border-0 mb-1 py-2">
+                        🌿 Усі продукти
+                    </a>
+                    <a asp-page="./Index" asp-route-CurrentCategory="Овочі"
+                       class="list-group-item list-group-item-action @(Model.CurrentCategory == "Овочі" ? "active" : "") rounded-3 border-0 mb-1 py-2">
+                        🍅 Овочі та зелень
+                    </a>
+                    <a asp-page="./Index" asp-route-CurrentCategory="Фрукти"
+                       class="list-group-item list-group-item-action @(Model.CurrentCategory == "Фрукти" ? "active" : "") rounded-3 border-0 mb-1 py-2">
+                        🍎 Свіжі фрукти
+                    </a>
+                    <a asp-page="./Index" asp-route-CurrentCategory="Молочні"
+                       class="list-group-item list-group-item-action @(Model.CurrentCategory == "Молочні" ? "active" : "") rounded-3 border-0 mb-1 py-2">
+                        🧀 Молочні вироби
+                    </a>
+                    <a asp-page="./Index" asp-route-CurrentCategory="Мед"
+                       class="list-group-item list-group-item-action @(Model.CurrentCategory == "Мед" ? "active" : "") rounded-3 border-0 mb-1 py-2">
+                        🍯 Натуральний мед
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-9">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold text-dark m-0 d-flex align-items-center gap-2">
+                <i class="bi bi-stars text-warning"></i> Наші пропозиції
+            </h3>
+            @if (Model.Products != null)
+            {
+                <span class="badge bg-light text-success border border-success rounded-pill px-3 py-2 fw-semibold">Доступно: @Model.Products.Count товарів</span>
+            }
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            @if (Model.Products != null && Model.Products.Any())
+            {
+                @foreach (var product in Model.Products)
+                {
+                    <div class="col">
+                        <div class="card h-100 border-0 shadow-sm product-card transition-all overflow-hidden bg-white">
+                            <div class="position-relative overflow-hidden bg-light" style="height: 180px;">
+                                <img src="@(string.IsNullOrEmpty(product.ImageUrl) ? "https://images.unsplash.com/photo-1610348725531-843dff563e2c?q=80&w=400&auto=format&fit=crop" : product.ImageUrl)"
+                                     class="card-img-top w-100 h-100 object-fit-cover transition-img"
+                                     alt="@product.Name"
+                                     onerror="this.src='https://images.unsplash.com/photo-1610348725531-843dff563e2c?q=80&w=400&auto=format&fit=crop';">
+                                <span class="position-absolute top-0 end-0 bg-success text-white px-2 py-1 m-2 rounded-2 small fw-bold shadow-sm">Еко продукт</span>
+                            </div>
+
+                            <div class="card-body d-flex flex-column justify-content-between p-4">
+                                <div class="mb-3">
+                                    <h5 class="card-title fw-bold text-dark mb-1">@product.Name</h5>
+                                    <p class="card-text text-muted small text-truncate-2 mb-0">
+                                        @ProductDescriptionTemplates.Display(product.Description, product.Category, product.Name)
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="text-success fw-bold fs-4">@ProductUnits.FormatPrice(product.Price, product.Unit)</span>
+                                    </div>
+
+                                    <button type="button"
+                                            class="btn btn-outline-success w-100 rounded-pill d-flex align-items-center justify-content-center gap-2 fw-bold py-2 add-to-cart-btn"
+                                            data-id="@product.Id"
+                                            data-name="@product.Name"
+                                            data-price="@product.Price"
+                                            data-unit="@ProductUnits.ResolveUnit(product.Unit)"
+                                            onclick="addToCartFromBtn(this)">
+                                        <i class="bi bi-cart-plus-fill"></i> Додати в кошик
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="col-12 text-center py-5">
+                    <div class="text-muted mb-3"><i class="bi bi-emoji-frown fs-1"></i></div>
+                    @if (!string.IsNullOrEmpty(Model.CurrentCategory) && Model.CurrentCategory != IndexModel.AllCategories)
+                    {
+                        <h5 class="text-secondary fw-semibold">У категорії «@Model.CurrentCategory» поки немає товарів.</h5>
+                        <p class="text-muted small">Додайте товари в адмінці з цією категорією або оберіть «Усі продукти».</p>
+                        <a asp-page="./Index" asp-route-CurrentCategory="@IndexModel.AllCategories" class="btn btn-outline-success mt-2">Показати всі товари</a>
+                    }
+                    else
+                    {
+                        <h5 class="text-secondary fw-semibold">Наразі товарів немає в наявності.</h5>
+                        <p class="text-muted small">Завітайте пізніше або зверніться до адміністратора.</p>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+        function addToCartFromBtn(btn) {
+            addToCart(btn.dataset.id, btn.dataset.name, parseFloat(btn.dataset.price), btn.dataset.unit || 'кг');
+        }
+
+        function addToCart(id, name, price, unit) {
+            const numId = parseInt(id, 10);
+            const existing = cart.find(item => item.id === numId);
+            if (existing) {
+                existing.quantity += 1;
+            } else {
+                cart.push({ id: numId, name, price, unit: unit || 'кг', quantity: 1 });
+            }
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartBadge();
+            alert(`"${name}" додано до кошика!`);
+        }
+
+        function updateCartBadge() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            const badge = document.getElementById('cart-badge');
+            if (badge) badge.innerText = totalItems;
+        }
+
+        document.addEventListener('DOMContentLoaded', updateCartBadge);
+    </script>
+}

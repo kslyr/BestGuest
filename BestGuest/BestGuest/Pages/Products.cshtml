@@ -1,0 +1,198 @@
+﻿@page
+@model BestGuest.Pages.ProductsModel
+@{
+    ViewData["Title"] = "Управління товарами";
+}
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h2 class="m-0 text-success">Управління товарами</h2>
+        <a class="btn btn-outline-success" asp-page="/OrdersAdmin">
+            <i class="bi bi-clipboard-check me-1"></i> Замовлення
+        </a>
+    </div>
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h4 class="card-title mb-4 text-success">Додати товар</h4>
+                    <form method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Назва продукту</label>
+                            <input type="text" name="NewProduct.Name" class="form-control" placeholder="Напр: Молоко 1л" required />
+                        </div>
+                        <div class="mb-3 d-none" id="honey-variety-block">
+                            <label class="form-label fw-bold">Сорт меду</label>
+                            <select id="honey-variety" class="form-select">
+                                <option value="">— оберіть сорт —</option>
+                                @foreach (var honey in ProductDescriptionTemplates.HoneyVarieties)
+                                {
+                                    <option value="@honey.Key">@honey.ProductName</option>
+                                }
+                            </select>
+                            <small class="text-muted">Автоматично заповнить назву та опис (липовий, гречаний тощо).</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Опис</label>
+                            <textarea name="NewProduct.Description" id="product-description" class="form-control" rows="3" placeholder="Детальний опис продукту" required></textarea>
+                            <small class="text-muted" id="description-hint">Опишіть продукт: походження, смак, свіжість.</small>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold" id="price-label">Ціна (грн за кг)</label>
+                                <input type="number" step="0.01" name="NewProduct.Price" class="form-control" required />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold" id="qty-label">Кількість (кг)</label>
+                                <input type="number" step="0.01" name="NewProduct.Quantity" class="form-control" value="1" required />
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Ім'я фермера</label>
+                            <input type="text" name="NewProduct.FarmerName" class="form-control" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Категорія</label>
+                            <select name="NewProduct.Category" id="product-category" class="form-select" required>
+                                <option value="">— оберіть категорію —</option>
+                                <option value="@ProductCategories.Vegetables">Овочі та зелень</option>
+                                <option value="@ProductCategories.Fruits">Свіжі фрукти</option>
+                                <option value="@ProductCategories.Dairy">Молочні вироби (молоко, сир, яйця…)</option>
+                                <option value="@ProductCategories.Honey">Натуральний мед</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Одиниця виміру</label>
+                            <select name="NewProduct.Unit" id="product-unit" class="form-select" required>
+                                <option value="@ProductUnits.Kg">кг (овочі, фрукти, сир…)</option>
+                                <option value="@ProductUnits.Liter">л (молоко, кефір…)</option>
+                                <option value="@ProductUnits.Piece">шт (яйця…)</option>
+                                <option value="@ProductUnits.Jar">банка (мед)</option>
+                            </select>
+                            <small class="text-muted">Підставляється автоматично за категорією та назвою — можна змінити.</small>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-bold">Зберегти в базу</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <h4 class="mb-4">Ваш асортимент (база даних)</h4>
+            <div class="table-responsive">
+                <table class="table table-hover shadow-sm bg-white rounded">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Назва</th>
+                            <th>Опис</th>
+                            <th>Ціна</th>
+                            <th>Од.</th>
+                            <th>Кіл-ть</th>
+                            <th>Виробник</th>
+                            <th>Категорія</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Products.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">Товарів ще немає. Додайте перший!</td>
+                            </tr>
+                        }
+                        @foreach (var p in Model.Products)
+                        {
+                            <tr>
+                                <td class="fw-bold">@p.Name</td>
+                                <td class="text-muted small">@p.Description</td>
+                                <td class="text-success fw-bold">@ProductUnits.FormatPrice(p.Price, p.Unit)</td>
+                                <td>@ProductUnits.ResolveUnit(p.Unit)</td>
+                                <td>@p.Quantity</td>
+                                <td>@p.FarmerName</td>
+                                <td>@(string.IsNullOrEmpty(p.Category) ? "—" : p.Category)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const honeyVarieties = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            ProductDescriptionTemplates.HoneyVarieties.Select(h => new { h.Key, h.ProductName, h.Description }),
+            new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }));
+
+        const descriptionHints = {
+            '@ProductCategories.Vegetables': 'Напр.: свіжі помідори з теплиці, зібрані вранці, без пестицидів.',
+            '@ProductCategories.Fruits': 'Напр.: яблука з саду, стиглі, солодкі, сорт Антонівка.',
+            '@ProductCategories.Dairy': 'Напр.: молоко пастеризоване, ранковий надій; сир витриманий 6 місяців.',
+            '@ProductCategories.Honey': 'Оберіть сорт меду вище або напишіть свій опис.'
+        };
+
+        const unitRules = {
+            '@ProductCategories.Vegetables': { unit: '@ProductUnits.Kg', price: 'кг', qty: 'кг' },
+            '@ProductCategories.Fruits': { unit: '@ProductUnits.Kg', price: 'кг', qty: 'кг' },
+            '@ProductCategories.Honey': { unit: '@ProductUnits.Kg', price: 'кг', qty: 'кг' },
+            '@ProductCategories.Dairy': { unit: '@ProductUnits.Kg', price: 'кг', qty: 'кг' }
+        };
+
+        function guessDairyUnit(name) {
+            const n = name.toLowerCase();
+            if (/молок|кефір|кефир|йогурт|ряжанк|айран/.test(n)) return '@ProductUnits.Liter';
+            if (/яйц/.test(n)) return '@ProductUnits.Piece';
+            if (/банк|скло/.test(n) && /мед/.test(n)) return '@ProductUnits.Jar';
+            return '@ProductUnits.Kg';
+        }
+
+        function applyHoneyVariety(key) {
+            const item = honeyVarieties.find(h => h.key === key);
+            if (!item) return;
+            document.querySelector('[name="NewProduct.Name"]').value = item.productName;
+            document.getElementById('product-description').value = item.description;
+            updateUnitFields();
+        }
+
+        function updateDescriptionHint() {
+            const category = document.getElementById('product-category').value;
+            const hint = document.getElementById('description-hint');
+            const honeyBlock = document.getElementById('honey-variety-block');
+
+            if (category === '@ProductCategories.Honey') {
+                honeyBlock.classList.remove('d-none');
+                hint.innerText = descriptionHints['@ProductCategories.Honey'];
+            } else {
+                honeyBlock.classList.add('d-none');
+                document.getElementById('honey-variety').value = '';
+                hint.innerText = descriptionHints[category] || 'Опишіть продукт: походження, смак, свіжість.';
+            }
+        }
+
+        function updateUnitFields() {
+            const category = document.getElementById('product-category').value;
+            const name = document.querySelector('[name="NewProduct.Name"]').value;
+            const unitSelect = document.getElementById('product-unit');
+            let unit = unitRules[category]?.unit || '@ProductUnits.Kg';
+
+            if (category === '@ProductCategories.Dairy')
+                unit = guessDairyUnit(name);
+
+            if (category === '@ProductCategories.Honey' && /банк|скло/i.test(name))
+                unit = '@ProductUnits.Jar';
+
+            unitSelect.value = unit;
+
+            const labels = { '@ProductUnits.Kg': 'кг', '@ProductUnits.Liter': 'л', '@ProductUnits.Piece': 'шт', '@ProductUnits.Jar': 'банка' };
+            const u = labels[unit] || 'кг';
+            document.getElementById('price-label').innerText = `Ціна (грн за ${u})`;
+            document.getElementById('qty-label').innerText = `Кількість (${u})`;
+
+            updateDescriptionHint();
+        }
+
+        document.getElementById('product-category').addEventListener('change', updateUnitFields);
+        document.querySelector('[name="NewProduct.Name"]').addEventListener('input', updateUnitFields);
+        document.getElementById('honey-variety').addEventListener('change', e => applyHoneyVariety(e.target.value));
+    </script>
+}
