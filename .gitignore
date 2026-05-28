@@ -399,3 +399,7 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# Дозволити завантаження файлу бази даних SQLite для викладача
+!*.db
+!*.sqlite
