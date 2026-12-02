@@ -15,6 +15,8 @@ public class TelegramPollingService : BackgroundService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<TelegramPollingService> _logger;
 
+    private readonly Dictionary<string, int> _lastFailure = new();
+
     private long _farmerOffset;
     private long _clientOffset;
 
@@ -61,9 +63,24 @@ public class TelegramPollingService : BackgroundService
         var client = _httpClientFactory.CreateClient();
         var url = $"https://api.telegram.org/bot{token}/getUpdates?offset={offset}&timeout=0";
 
+        var botName = isFarmer ? "farmer" : "client";
+
         using var response = await client.GetAsync(url, cancellationToken);
         if (!response.IsSuccessStatusCode)
+        {
+            var status = (int)response.StatusCode;
+            // Пишемо в лог лише при зміні помилки, щоб не засмічувати консоль кожні 2 секунди.
+            if (!_lastFailure.TryGetValue(botName, out var last) || last != status)
+            {
+                _lastFailure[botName] = status;
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                _logger.LogWarning("Telegram {Bot} bot: getUpdates повернув {Status}. Відповідь: {Body}", botName, status, body);
+            }
             return offset;
+        }
+
+        if (_lastFailure.Remove(botName))
+            _logger.LogInformation("Telegram {Bot} bot: з'єднання відновлено.", botName);
 
         using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
         if (!doc.RootElement.TryGetProperty("result", out var results))
@@ -204,6 +221,7 @@ public class TelegramPollingService : BackgroundService
 
     private async Task HandleClientUpdateAsync(JsonElement update, CancellationToken cancellationToken)
     {
+        _logger.LogInformation("Telegram client bot: отримано оновлення.");
         using var scope = _services.CreateScope();
         var telegram = scope.ServiceProvider.GetRequiredService<TelegramNotificationService>();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

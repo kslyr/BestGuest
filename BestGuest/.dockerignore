@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+.vs/
+.cursor/
+.git/
+_backup_before_db/
+_old_sqlite_version/
+database/
+*.md

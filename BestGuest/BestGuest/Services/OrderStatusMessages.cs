@@ -1,9 +1,12 @@
+using System.Net;
+
 namespace BestGuest.Services;
 
 public static class OrderStatusMessages
 {
     public static string ForClient(int orderId, string status, string customerName)
     {
+        customerName = WebUtility.HtmlEncode(customerName);
         return status switch
         {
             "Нове" or "В обробці" =>
@@ -34,6 +37,9 @@ public static class OrderStatusMessages
 
     public static string ForFarmer(int orderId, string status, string customerName, string customerPhone, string items, decimal total)
     {
+        customerName = WebUtility.HtmlEncode(customerName);
+        customerPhone = WebUtility.HtmlEncode(customerPhone);
+        items = WebUtility.HtmlEncode(items);
         return status switch
         {
             "Нове" or "В обробці" =>

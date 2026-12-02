@@ -1,4 +1,4 @@
-﻿@page
+@page
 @{
     ViewData["Title"] = "Каталог продуктів";
 }
@@ -91,7 +91,7 @@
             localStorage.setItem('cart', JSON.stringify(cart));
 
             updateCartBadge();
-            alert(`Товар "${name}" додано до кошика!`);
+            showToast(`"${name}" додано до кошика`);
         }
 
         // 3. Функція для оновлення цифри на іконці кошика в меню

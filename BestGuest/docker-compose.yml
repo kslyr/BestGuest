@@ -1,0 +1,40 @@
+# Запуск: docker compose up --build
+# Сайт: http://localhost:8080      PostgreSQL: localhost:5432
+services:
+  db:
+    image: postgres:16
+    container_name: bestguest-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bestguest
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-bestguest}
+      POSTGRES_DB: bestguest
+    ports:
+      - "5432:5432"
+    volumes:
+      - bestguest-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bestguest -d bestguest"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: bestguest-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=bestguest;Username=bestguest;Password=${DB_PASSWORD:-bestguest}"
+      Admin__Password: ${ADMIN_PASSWORD:-Admin123}
+      Telegram__Farmer__BotToken: ${TELEGRAM_FARMER_TOKEN:-}
+      Telegram__Farmer__ChatId: ${TELEGRAM_FARMER_CHAT_ID:-}
+      Telegram__Client__BotToken: ${TELEGRAM_CLIENT_TOKEN:-}
+      Telegram__Client__ChatId: ${TELEGRAM_CLIENT_CHAT_ID:-}
+
+volumes:
+  bestguest-pgdata:

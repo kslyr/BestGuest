@@ -1,0 +1,63 @@
+@page
+@model BestGuest.Pages.AnalyticsModel
+@{
+    ViewData["Title"] = "Аналітика";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h2 class="m-0 text-success"><i class="bi bi-graph-up me-2"></i>Інформаційно-пошукові запити</h2>
+        <button class="btn btn-outline-secondary btn-sm" onclick="location.reload()">🔄 Оновити</button>
+    </div>
+    <p class="text-muted">Звіти формуються безпосередньо SQL-запитами до PostgreSQL. Сам запит показано під заголовком кожного звіту.</p>
+
+    @foreach (var r in Model.Reports)
+    {
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body">
+                <h5 class="card-title fw-bold">@r.Definition.Title</h5>
+                <p class="text-muted small mb-2">@r.Definition.Description</p>
+
+                <details class="mb-3">
+                    <summary class="small text-success fw-semibold">Показати SQL-запит</summary>
+                    <pre class="bg-light p-3 rounded small mt-2 mb-0"><code>@r.Definition.Sql</code></pre>
+                </details>
+
+                @if (r.Error != null)
+                {
+                    <div class="alert alert-danger mb-0">Помилка виконання запиту: @r.Error</div>
+                }
+                else if (r.Rows.Count == 0)
+                {
+                    <div class="alert alert-light border mb-0">Даних поки немає.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    @foreach (var c in r.Columns)
+                                    {
+                                        <th>@c</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in r.Rows)
+                                {
+                                    <tr>
+                                        @foreach (var cell in row)
+                                        {
+                                            <td>@cell</td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

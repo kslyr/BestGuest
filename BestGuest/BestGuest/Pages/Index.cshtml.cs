@@ -27,7 +27,9 @@ namespace BestGuest.Pages
             if (_context.Products == null)
                 return;
 
-            var all = await _context.Products.Where(p => p.Quantity > 0).ToListAsync();
+            var all = await _context.Products
+                .Include(p => p.Farmer).Include(p => p.CategoryRef).Include(p => p.UnitRef)
+                .Where(p => p.Quantity > 0).ToListAsync();
 
             if (string.IsNullOrEmpty(CurrentCategory) || CurrentCategory == AllCategories)
             {

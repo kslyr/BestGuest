@@ -1,4 +1,4 @@
-﻿@page
+@page
 @using BestGuest.Services
 @inject Microsoft.Extensions.Options.IOptions<TelegramOptions> TelegramSettings
 @{
@@ -165,7 +165,9 @@
                 alert(msg);
                 clearCart();
             } else {
-                alert("Сталася технічна помилка. Будь ласка, зателефонуйте нам напряму.");
+                let err = 'Сталася технічна помилка. Будь ласка, зателефонуйте нам напряму.';
+                try { const j = await response.json(); if (j && j.error) err = j.error; } catch (e) { }
+                alert(err);
             }
         }
     </script>

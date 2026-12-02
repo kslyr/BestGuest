@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+.cursor/
+*.user
+*.db
+_backup_before_db/
+_old_sqlite_version/
+appsettings.Development.json
+.env

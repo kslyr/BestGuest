@@ -1,4 +1,5 @@
 using BestGuest.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace BestGuest.Services;
 
@@ -15,17 +16,25 @@ public class OrderStatusService
 
     public async Task<(bool Success, string? Error)> UpdateStatusAsync(int orderId, string newStatus, CancellationToken cancellationToken = default)
     {
-        var order = await _db.Orders.FindAsync([orderId], cancellationToken);
+        var status = await _db.OrderStatuses.FirstOrDefaultAsync(s => s.Name == newStatus, cancellationToken);
+        if (status == null)
+            return (false, "Невідомий статус");
+
+        var order = await _db.Orders
+            .Include(o => o.Customer)
+            .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
         if (order == null)
             return (false, "Замовлення не знайдено");
 
-        order.Status = newStatus;
+        order.StatusId = status.Id;
+        order.StatusRef = status;
+        // Історію статусів веде тригер у БД (trg_orders_status_log).
         await _db.SaveChangesAsync(cancellationToken);
 
         await _telegram.NotifyClientByUsernameAsync(
             _db,
             order.CustomerTelegramUsername,
-            OrderStatusMessages.ForClient(order.Id, newStatus, order.CustomerName),
+            OrderStatusMessages.ForClient(order.Id, status.Name, order.CustomerName),
             cancellationToken);
 
         return (true, null);

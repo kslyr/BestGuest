@@ -1,0 +1,89 @@
+@page
+@model BestGuest.Pages.FarmersModel
+@{
+    ViewData["Title"] = "Фермери";
+}
+
+<div class="container mt-5">
+    <h2 class="text-success mb-4">Фермери</h2>
+
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+    @if (TempData["Ok"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h4 class="card-title mb-3 text-success">@(Model.Input.Id > 0 ? "Редагувати фермера" : "Додати фермера")</h4>
+                    <form method="post" asp-page-handler="Save">
+                        <input type="hidden" asp-for="Input.Id" />
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" asp-for="Input.Name">Ім'я</label>
+                            <input asp-for="Input.Name" class="form-control" />
+                            <span asp-validation-for="Input.Name" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" asp-for="Input.Phone">Телефон</label>
+                            <input asp-for="Input.Phone" class="form-control" placeholder="+380..." />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" asp-for="Input.Region">Регіон</label>
+                            <input asp-for="Input.Region" class="form-control" />
+                        </div>
+                        <div class="form-check mb-3">
+                            <input asp-for="Input.IsActive" class="form-check-input" />
+                            <label class="form-check-label" asp-for="Input.IsActive">Активний</label>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-bold">Зберегти</button>
+                        @if (Model.Input.Id > 0)
+                        {
+                            <a class="btn btn-outline-secondary w-100 mt-2" asp-page="/Farmers">Скасувати</a>
+                        }
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="table-responsive">
+                <table class="table table-hover shadow-sm bg-white rounded align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Ім'я</th>
+                            <th>Телефон</th>
+                            <th>Регіон</th>
+                            <th>Товарів</th>
+                            <th>Статус</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var f in Model.Rows)
+                        {
+                            <tr>
+                                <td class="fw-bold">@f.Name</td>
+                                <td>@(f.Phone ?? "—")</td>
+                                <td>@(f.Region ?? "—")</td>
+                                <td>@f.ProductsCount</td>
+                                <td>@(f.IsActive ? "активний" : "вимкнений")</td>
+                                <td class="text-nowrap">
+                                    <a class="btn btn-sm btn-outline-primary" asp-page="/Farmers" asp-route-editId="@f.Id" title="Редагувати">✏️</a>
+                                    <form method="post" asp-page-handler="Delete" asp-route-id="@f.Id" class="d-inline"
+                                          onsubmit="return confirm('Видалити фермера «@f.Name»?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Видалити">🗑</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

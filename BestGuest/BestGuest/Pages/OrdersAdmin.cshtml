@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model BestGuest.Pages.OrdersAdminModel
 @{
     ViewData["Title"] = "Панель керування замовленнями";
@@ -30,10 +30,10 @@
                 {
                     <tr>
                         <td><strong>@order.Id</strong></td>
-                        <td style="font-size: 0.85rem;">@order.CreatedAt.ToString("dd.MM HH:mm")</td>
+                        <td style="font-size: 0.85rem;">@order.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")</td>
                         <td><pre class="m-0" style="font-family: inherit; font-size: 0.9rem;">@order.Items</pre></td>
                         <td>
-                            <span class="badge @(order.Status == "Нове" || order.Status == "В обробці" ? "bg-danger" : order.Status == "Готується" ? "bg-warning text-dark" : order.Status == "Відправлено" ? "bg-info text-dark" : "bg-success")">
+                            <span class="badge @(order.Status == "Нове" || order.Status == "В обробці" ? "bg-danger" : order.Status == "Готується" ? "bg-warning text-dark" : order.Status == "Відправлено" ? "bg-info text-dark" : "bg-done")">
                                 @order.Status
                             </span>
                             @if (!string.IsNullOrEmpty(order.CustomerTelegramUsername))
@@ -48,6 +48,10 @@
                                 <button onclick="updateStatus(@order.Id, 'Відправлено')" class="btn btn-outline-info" title="Відправлено">🚚</button>
                                 <button onclick="updateStatus(@order.Id, 'Виконано')" class="btn btn-outline-success" title="Виконано">✅</button>
                             </div>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@order.Id" class="d-inline ms-1"
+                                  onsubmit="return confirm('Видалити замовлення №@order.Id?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Видалити">🗑</button>
+                            </form>
                         </td>
                     </tr>
                 }

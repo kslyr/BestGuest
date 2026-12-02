@@ -1,52 +1,127 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using BestGuest;
-using BestGuest.Models;
+using Microsoft.EntityFrameworkCore;
 using BestGuest.Data;
-using Microsoft.AspNetCore.Authorization;
+using BestGuest.Models;
 
 namespace BestGuest.Pages
 {
-    [Authorize] // ˜˜˜˜˜˜˜˜˜ ˜˜˜˜ ˜˜ ˜˜˜˜˜˜˜ ˜˜˜ ˜˜˜˜˜˜
+    [Authorize] // Ğ¢Ñ–Ğ»ÑŒĞºĞ¸ Ğ´Ğ»Ñ Ğ°Ğ²Ñ‚Ğ¾Ñ€Ğ¸Ğ·Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ… (Ñ„ĞµÑ€Ğ¼ĞµÑ€/Ğ°Ğ´Ğ¼Ñ–Ğ½)
     public class ProductsModel : PageModel
     {
         private readonly AppDbContext _context;
 
-        //?˜˜˜˜˜˜˜˜ ˜˜˜˜ ˜˜˜˜˜ ˜˜ ˜˜˜˜˜˜˜
         public ProductsModel(AppDbContext context)
         {
             _context = context;
         }
 
-        public List<Product> Products { get; set; } = new List<Product>();
+        public List<Product> Products { get; set; } = new();
 
         [BindProperty]
-        public Product NewProduct { get; set; }
+        public ProductInput NewProduct { get; set; } = new();
 
-        // ˜˜˜˜˜ ˜˜˜˜˜˜˜˜˜ ˜˜˜ ˜˜˜˜˜˜˜˜˜˜˜˜ ˜˜˜˜˜˜˜: ˜˜˜˜˜˜ ˜˜ ˜˜˜˜˜˜ ˜ ˜˜˜˜
-        public void OnGet()
+        public async Task OnGetAsync()
         {
-            Products = _context.Products.ToList();
+            await LoadProductsAsync();
         }
 
-        public IActionResult OnPost()
+        public async Task<IActionResult> OnPostAsync()
         {
             if (!ModelState.IsValid)
             {
+                await LoadProductsAsync();
                 return Page();
             }
 
-            if (string.IsNullOrWhiteSpace(NewProduct.Unit))
-                NewProduct.Unit = ProductUnits.Resolve(NewProduct.Category, NewProduct.Name);
+            var farmerName = NewProduct.FarmerName.Trim();
+            var categoryName = NewProduct.Category?.Trim();
+            var unitName = string.IsNullOrWhiteSpace(NewProduct.Unit)
+                ? ProductUnits.Resolve(categoryName, NewProduct.Name)
+                : NewProduct.Unit.Trim();
 
-            if (string.IsNullOrWhiteSpace(NewProduct.Description))
-                NewProduct.Description = ProductDescriptionTemplates.DefaultForCategory(NewProduct.Category, NewProduct.Name);
+            var farmer = await _context.Farmers.FirstOrDefaultAsync(f => f.Name == farmerName)
+                         ?? _context.Farmers.Add(new Farmer { Name = farmerName }).Entity;
 
-            _context.Products.Add(NewProduct);
-            _context.SaveChanges();
+            var category = string.IsNullOrEmpty(categoryName)
+                ? null
+                : await _context.ProductCategories.FirstOrDefaultAsync(c => c.Name == categoryName)
+                  ?? _context.ProductCategories.Add(new ProductCategory { Name = categoryName }).Entity;
 
-            // ˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜ ˜˜˜˜˜˜˜, ˜˜˜ ˜˜˜˜˜˜˜˜ ˜˜˜˜˜˜˜˜˜ ˜˜˜˜˜˜
+            var unit = await _context.ProductUnits.FirstOrDefaultAsync(u => u.Name == unitName)
+                       ?? _context.ProductUnits.Add(new ProductUnit { Name = unitName }).Entity;
+
+            var description = string.IsNullOrWhiteSpace(NewProduct.Description)
+                ? ProductDescriptionTemplates.DefaultForCategory(categoryName, NewProduct.Name)
+                : NewProduct.Description.Trim();
+
+            _context.Products.Add(new Product
+            {
+                Name = NewProduct.Name.Trim(),
+                Description = description,
+                Price = NewProduct.Price,
+                Quantity = NewProduct.Quantity,
+                ImageUrl = NewProduct.ImageUrl,
+                Farmer = farmer,
+                CategoryRef = category,
+                UnitRef = unit
+            });
+
+            await _context.SaveChangesAsync();
             return RedirectToPage();
         }
+
+        public async Task<IActionResult> OnPostDeleteAsync(int id)
+        {
+            var product = await _context.Products.FindAsync(id);
+            if (product == null)
+                return RedirectToPage();
+
+            try
+            {
+                _context.Products.Remove(product);
+                await _context.SaveChangesAsync();
+                TempData["Ok"] = $"Ğ¢Ğ¾Ğ²Ğ°Ñ€ Â«{product.Name}Â» Ğ²Ğ¸Ğ´Ğ°Ğ»ĞµĞ½Ğ¾.";
+            }
+            catch (DbUpdateException)
+            {
+                // Ğ„ Ğ¿Ğ¾Ğ·Ğ¸Ñ†Ñ–Ñ— Ğ·Ğ°Ğ¼Ğ¾Ğ²Ğ»ĞµĞ½ÑŒ Ğ· Ñ†Ğ¸Ğ¼ Ñ‚Ğ¾Ğ²Ğ°Ñ€Ğ¾Ğ¼ (Ğ·Ğ¾Ğ²Ğ½Ñ–ÑˆĞ½Ñ–Ğ¹ ĞºĞ»ÑÑ‡ RESTRICT) â€” Ñ–ÑÑ‚Ğ¾Ñ€Ñ–Ñ Ğ¿Ñ€Ğ¾Ğ´Ğ°Ğ¶Ñ–Ğ² Ğ²Ğ¸Ğ´Ğ°Ğ»ÑÑ‚Ğ¸ Ğ½Ğµ Ğ¼Ğ¾Ğ¶Ğ½Ğ°.
+                TempData["Error"] = $"Ğ¢Ğ¾Ğ²Ğ°Ñ€ Â«{product.Name}Â» Ñ” Ğ² Ğ·Ğ°Ğ¼Ğ¾Ğ²Ğ»ĞµĞ½Ğ½ÑÑ…, Ñ‚Ğ¾Ğ¼Ñƒ Ğ¹Ğ¾Ğ³Ğ¾ Ğ½Ğµ Ğ¼Ğ¾Ğ¶Ğ½Ğ° Ğ²Ğ¸Ğ´Ğ°Ğ»Ğ¸Ñ‚Ğ¸. Ğ’ÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ñ–Ñ‚ÑŒ ĞºÑ–Ğ»ÑŒĞºÑ–ÑÑ‚ÑŒ 0 â€” Ñ– Ğ²Ñ–Ğ½ Ğ·Ğ½Ğ¸ĞºĞ½Ğµ Ğ· Ğ²Ñ–Ñ‚Ñ€Ğ¸Ğ½Ğ¸.";
+            }
+            return RedirectToPage();
+        }
+
+        private async Task LoadProductsAsync()
+        {
+            Products = await _context.Products
+                .Include(p => p.Farmer).Include(p => p.CategoryRef).Include(p => p.UnitRef)
+                .OrderBy(p => p.Name)
+                .ToListAsync();
+        }
+    }
+
+    /// <summary>ĞŸĞ¾Ğ»Ñ Ñ„Ğ¾Ñ€Ğ¼Ğ¸ Â«Ğ”Ğ¾Ğ´Ğ°Ñ‚Ğ¸ Ñ‚Ğ¾Ğ²Ğ°Ñ€Â» (Ñ–Ğ¼ĞµĞ½Ğ° Ğ¿Ğ¾Ğ»Ñ–Ğ² Ñƒ Ñ€Ğ¾Ğ·Ğ¼Ñ–Ñ‚Ñ†Ñ–: NewProduct.*).</summary>
+    public class ProductInput
+    {
+        [Required, StringLength(150)]
+        public string Name { get; set; } = string.Empty;
+
+        [StringLength(1000)]
+        public string? Description { get; set; }
+
+        [Range(0.01, 1000000)]
+        public decimal Price { get; set; }
+
+        [Range(0, 1000000)]
+        public decimal Quantity { get; set; }
+
+        [Required, StringLength(100)]
+        public string FarmerName { get; set; } = string.Empty;
+
+        public string? Category { get; set; }
+        public string? Unit { get; set; }
+        public string? ImageUrl { get; set; }
     }
 }

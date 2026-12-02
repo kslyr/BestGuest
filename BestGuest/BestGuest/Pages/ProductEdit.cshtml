@@ -1,0 +1,64 @@
+@page "{id:int}"
+@model BestGuest.Pages.ProductEditModel
+@{
+    ViewData["Title"] = "Редагування товару";
+}
+
+<div class="container mt-5" style="max-width: 640px;">
+    <h2 class="text-success mb-4">Редагування товару</h2>
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <form method="post" class="card shadow-sm border-0 card-body">
+        <input type="hidden" asp-for="Input.Id" />
+
+        <div class="mb-3">
+            <label class="form-label fw-bold" asp-for="Input.Name">Назва</label>
+            <input asp-for="Input.Name" class="form-control" />
+            <span asp-validation-for="Input.Name" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-bold" asp-for="Input.Description">Опис</label>
+            <textarea asp-for="Input.Description" class="form-control" rows="3"></textarea>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label fw-bold" asp-for="Input.Price">Ціна, грн</label>
+                <input asp-for="Input.Price" type="number" step="0.01" class="form-control" />
+                <span asp-validation-for="Input.Price" class="text-danger"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label fw-bold" asp-for="Input.Quantity">Кількість</label>
+                <input asp-for="Input.Quantity" type="number" step="0.001" class="form-control" />
+                <span asp-validation-for="Input.Quantity" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-bold" asp-for="Input.FarmerId">Фермер</label>
+            <select asp-for="Input.FarmerId" asp-items="Model.Farmers" class="form-select"></select>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label fw-bold" asp-for="Input.CategoryId">Категорія</label>
+                <select asp-for="Input.CategoryId" asp-items="Model.Categories" class="form-select">
+                    <option value="">— без категорії —</option>
+                </select>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label fw-bold" asp-for="Input.UnitId">Одиниця виміру</label>
+                <select asp-for="Input.UnitId" asp-items="Model.Units" class="form-select">
+                    <option value="">— не вказано —</option>
+                </select>
+            </div>
+        </div>
+        <div class="mb-4">
+            <label class="form-label fw-bold" asp-for="Input.ImageUrl">Посилання на фото</label>
+            <input asp-for="Input.ImageUrl" class="form-control" placeholder="https://..." />
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success fw-bold">Зберегти</button>
+            <a class="btn btn-outline-secondary" asp-page="/Products">Скасувати</a>
+        </div>
+    </form>
+</div>

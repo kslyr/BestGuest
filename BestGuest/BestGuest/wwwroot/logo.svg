@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#0b1f17"/>
+  <!-- росток -->
+  <path d="M32 33 V22" stroke="#c6f36b" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M32 24 C32 15 25 11 17 12 C17 20 22 25 32 24 Z" fill="#c6f36b"/>
+  <path d="M32 27 C32 19 38 15 46 16 C46 23 41 28 32 27 Z" fill="#86d93f"/>
+  <!-- кошик -->
+  <path d="M14 33 H50 L46 50 C45.6 51.8 44 53 42.2 53 H21.8 C20 53 18.4 51.8 18 50 Z" fill="#c6f36b"/>
+  <path d="M24 38 V48 M32 38 V48 M40 38 V48" stroke="#0b1f17" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

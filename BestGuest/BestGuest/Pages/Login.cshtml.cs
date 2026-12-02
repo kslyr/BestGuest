@@ -1,39 +1,50 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Authentication;
-using System.Security.Claims;
 
 namespace BestGuest.Pages
 {
     public class LoginModel : PageModel
     {
+        private readonly IConfiguration _config;
+        private readonly IWebHostEnvironment _env;
+
+        public LoginModel(IConfiguration config, IWebHostEnvironment env)
+        {
+            _config = config;
+            _env = env;
+        }
+
         [BindProperty]
-        public string Password { get; set; }
-        public string ErrorMessage { get; set; }
+        public string Password { get; set; } = string.Empty;
+
+        public string ErrorMessage { get; set; } = string.Empty;
 
         public void OnGet() { }
 
         public async Task<IActionResult> OnPostAsync()
         {
-            //Пароль для фермера
-            string secretPassword = "Admin123";
+            // РџР°СЂРѕР»СЊ Р±РµСЂРµС‚СЊСЃСЏ Р· РЅР°Р»Р°С€С‚СѓРІР°РЅСЊ (Admin:Password). Р‘РµР· РЅР°Р»Р°С€С‚СѓРІР°РЅРЅСЏ РІС…С–Рґ РјРѕР¶Р»РёРІРёР№ Р»РёС€Рµ РІ Development.
+            var secret = _config["Admin:Password"];
+            if (string.IsNullOrWhiteSpace(secret))
+                secret = _env.IsDevelopment() ? "Admin123" : null;
 
-            if (Password == secretPassword)
+            if (secret != null && FixedTimeEquals(Password ?? "", secret))
             {
-                // Створюємо "посвідчення" для браузера, що ми — фермер
                 var claims = new List<Claim> { new Claim(ClaimTypes.Name, "Farmer") };
-                // Створюємо "посвідчення особи" на основі цих прав
                 var identity = new ClaimsIdentity(claims, "Cookies");
-                var principal = new ClaimsPrincipal(identity);
-
-                // "Залогинюємо" користувача
-                await HttpContext.SignInAsync("Cookies", principal);
-
+                await HttpContext.SignInAsync("Cookies", new ClaimsPrincipal(identity));
                 return RedirectToPage("/OrdersAdmin");
             }
-            // Якщо пароль невірний — показуємо помилку
-            ErrorMessage = "Невірний пароль! Спробуйте ще раз.";
+
+            ErrorMessage = "РќРµРІС–СЂРЅРёР№ РїР°СЂРѕР»СЊ. РЎРїСЂРѕР±СѓР№С‚Рµ С‰Рµ СЂР°Р·.";
             return Page();
         }
+
+        private static bool FixedTimeEquals(string a, string b)
+            => CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b));
     }
 }

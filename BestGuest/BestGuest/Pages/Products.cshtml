@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model BestGuest.Pages.ProductsModel
 @{
     ViewData["Title"] = "Управління товарами";
@@ -11,6 +11,14 @@
             <i class="bi bi-clipboard-check me-1"></i> Замовлення
         </a>
     </div>
+    @if (TempData["Error"] is string productError)
+    {
+        <div class="alert alert-danger">@productError</div>
+    }
+    @if (TempData["Ok"] is string productOk)
+    {
+        <div class="alert alert-success">@productOk</div>
+    }
     <div class="row">
         <div class="col-md-4">
             <div class="card shadow-sm border-0">
@@ -90,13 +98,14 @@
                             <th>Кіл-ть</th>
                             <th>Виробник</th>
                             <th>Категорія</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (Model.Products.Count == 0)
                         {
                             <tr>
-                                <td colspan="7" class="text-center text-muted">Товарів ще немає. Додайте перший!</td>
+                                <td colspan="8" class="text-center text-muted">Товарів ще немає. Додайте перший!</td>
                             </tr>
                         }
                         @foreach (var p in Model.Products)
@@ -106,9 +115,16 @@
                                 <td class="text-muted small">@p.Description</td>
                                 <td class="text-success fw-bold">@ProductUnits.FormatPrice(p.Price, p.Unit)</td>
                                 <td>@ProductUnits.ResolveUnit(p.Unit)</td>
-                                <td>@p.Quantity</td>
+                                <td>@p.Quantity.ToString("0.###")</td>
                                 <td>@p.FarmerName</td>
                                 <td>@(string.IsNullOrEmpty(p.Category) ? "—" : p.Category)</td>
+                                <td class="text-nowrap">
+                                    <a class="btn btn-sm btn-outline-primary" asp-page="/ProductEdit" asp-route-id="@p.Id" title="Редагувати">✏️</a>
+                                    <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" class="d-inline"
+                                          onsubmit="return confirm('Видалити товар «@p.Name»?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Видалити">🗑</button>
+                                    </form>
+                                </td>
                             </tr>
                         }
                     </tbody>
